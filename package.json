@@ -1,7 +1,7 @@
 {
   "name": "dsh-dim-womb",
-  "version": "0.12.19",
-  "description": "次元之家 · DSH 全年龄鲸鱼养成与成长学堂",
+  "version": "0.17.0",
+  "description": "次元之家 · DSH 鲸鱼养成、工作桌宠、海港阁楼和人生模拟",
   "type": "module",
   "private": true,
   "author": "lightdream-gkdzgw",

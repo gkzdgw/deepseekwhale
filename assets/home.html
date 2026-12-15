@@ -677,7 +677,7 @@
   .whale-dashboard #workspaces-button[aria-expanded=true]{background:#36304b;color:#fff}
   .whale-dashboard .layout[data-active=automation] .view-scroll{display:flex;flex-direction:column;align-items:stretch}
   .whale-dashboard #view-automation:not(.hidden){display:flex;flex:1;min-width:0;min-height:0;overflow:auto;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);color-scheme:normal}
-  @container (max-width:760px){
+  @container (max-width:990px){
     .whale-dashboard .archive-mode .nav,.whale-dashboard .nav{flex-wrap:wrap;row-gap:3px}
     .whale-dashboard .dsh-actions{margin-left:0;padding-left:0;border-left:0}
   }
@@ -896,6 +896,7 @@
     <nav class="card nav" id="nav">
       <button type="button" data-view="overview" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10h-6v-6H9v6H3z"></path></svg>总览</button>
       <button type="button" data-view="aquarium" data-tip="水族馆：孕育出来的小鲸鱼都养在这里。"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13q2-7 9-5 4 1 6 0l3-3v7l-3 1q-2 6-9 5-4-1-6-5z M7 11h.2"></path></svg>水族馆</button>
+      <button type="button" data-view="haven" data-tip="陪伴、装修、自动培养与家庭相册"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-2 5 7 1 12 7c5-6 14-2 9 5Z"></path></svg>家园</button>
       <button type="button" id="academy-tab" data-view="academy" hidden="">成长学堂</button>
       <button type="button" data-view="events" data-tip="事件日志：每次「靠近」「吸收」「状态切换」都会记一条，最多留 40 条。"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5"></path></svg>事件日志</button>
       <button type="button" data-view="settings" data-tip="设置：改名字、上限、吸收效率，以及要不要跟随 DSH 用量。"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7m5 0h6M3 17h10m5 0h3 M10 5v4h5V5z M13 15v4h5v-4z"></path></svg>设置</button>
@@ -1087,6 +1088,7 @@
     </main>
 
     <!-- 事件日志视图 -->
+    <main class="card stage hidden" id="view-haven" aria-label="海港阁楼"></main>
     <main class="card stage hidden" id="view-events">
       <div class="pane" style="padding:18px">
         <div class="hd"><h2 data-tip="每次靠近、自然吸收、心情切换都会记一条，最多留 40 条。">事件日志</h2><span class="aux" id="ev-count">0 条</span></div>

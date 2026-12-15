@@ -1,0 +1,106 @@
+#view-haven{
+  --hv-gold:#ffdaa5;--hv-mist:#b6c8de;--hv-line:#425370;--hv-bg:#17243b;
+  color:#f5f4ff;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;
+  padding:clamp(12px,2vw,26px);container:haven/inline-size;
+  background:radial-gradient(ellipse at top left,#2d3551,transparent 56%),linear-gradient(150deg,#202d46,#131b31);
+  border-radius:18px;overflow-wrap:anywhere
+}
+#view-haven *{box-sizing:border-box}
+#view-haven h2,#view-haven h3,#view-haven p{margin:0;font-weight:inherit;letter-spacing:normal}
+#view-haven h2{font-size:23px;font-weight:650;line-height:1.35;letter-spacing:1px}
+#view-haven h3{font-size:16px;font-weight:600;color:#fff5df;display:flex;gap:9px;align-items:center}
+#view-haven p{color:#cbd7eb;font-size:13px}
+#view-haven small{font-size:12px;color:var(--hv-mist)}
+#view-haven b{color:#f8eddf;font-weight:600}
+#view-haven .hv-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#view-haven .hv-between{justify-content:space-between}
+#view-haven .hv-head{margin-bottom:16px;gap:14px}
+.hv-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none}
+.hv-icon svg{width:100%;height:100%;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hv-head>.hv-row>.hv-icon{color:#ffd28b;width:43px;height:43px;border:1px solid #ffa76f4f;background:#ffba721c;border-radius:15px;padding:9px;margin-right:3px}
+#view-haven button,#view-haven select,#view-haven input{
+  font:inherit;font-size:13px;line-height:1.5;color:#e7efff;border:1px solid var(--hv-line);background:#263954;
+  border-radius:10px;padding:8px 12px;min-width:0;max-width:100%;outline-offset:2px;box-shadow:none
+}
+#view-haven button{display:inline-flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+#view-haven :is(button,input,select):focus-visible{outline:2px solid #fbd7a5}
+#view-haven button:not(:disabled):hover{color:#fff;border-color:#89bfd3;background-color:#344e6d}
+#view-haven button:disabled{opacity:.62;cursor:default}
+#view-haven button[aria-pressed=true]{background:#304f65;color:#abefef;border-color:#689ba8}
+#view-haven button.hv-primary{color:#392636;border-color:transparent;background:#ffdaa5;font-weight:650}
+#view-haven button.hv-primary:not(:disabled):hover{background:#ffe5c1;color:#2f2838}
+#view-haven .hv-tabs{display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid #58698575;margin-bottom:16px;overflow:auto;scrollbar-width:thin;padding-bottom:10px;scrollbar-color:#5a7090 transparent}
+#view-haven .hv-tabs button{flex:none;border-color:transparent;padding:7px 12px;color:#bac8df;background:transparent}
+#view-haven .hv-tabs button[aria-pressed=true]{background:#ffe8c517;color:var(--hv-gold);border-color:#ffc58852}
+.hv-group{display:grid;gap:14px;align-items:start;grid-template-columns:minmax(0,1fr) clamp(250px,27%,345px)}
+.hv-stack{min-width:0;display:flex;flex-direction:column;gap:12px}
+.hv-box{background:linear-gradient(125deg,#283953a8,#1a263fd4);border:1px solid #435575;border-radius:15px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.hv-box .hv-box{padding:10px;background:#172842}
+.hv-pill{display:inline-block;border-radius:20px;padding:3px 9px;font-size:12px;color:#abdfe6;background:#89e0e914;white-space:nowrap;max-width:100%}
+#view-haven .hv-note{color:var(--hv-gold);font-size:13px}
+.hv-toast:not(:empty){background:#354765;color:#ffdfb7;padding:9px 14px;border-radius:10px;margin:0 0 12px}
+.hv-room{position:relative;aspect-ratio:16/9;width:100%;overflow:hidden;border-radius:15px;box-shadow:0 10px 30px #070e232e;background:#302e49 url(/__dim-womb/outfits/haven.webp) center/cover;isolation:isolate}
+#view-haven canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:12px}
+.hv-room canvas{position:absolute;inset:0}
+#view-haven .hv-hit,#view-haven .hv-hit:not(:disabled):hover{position:absolute;background:transparent;border:1px solid transparent;border-radius:14px;padding:0;box-shadow:none;outline-offset:1px;min-height:0}
+#view-haven .hv-hit:hover,#view-haven .hv-hit:focus-visible{background:#fff6d414;border-color:#ffffff88}
+#view-haven .hv-hit.moving{touch-action:none;cursor:grab;background:#fff8cd12;border:1.5px dashed #fff9dcac}
+#view-haven .hv-hit.moving:active{cursor:grabbing;box-shadow:0 0 15px #fffde797}
+.hv-pop{position:absolute;color:#fffbd0;font-size:clamp(23px,4cqi,45px);text-shadow:0 0 10px #ff6681;pointer-events:none;animation:hv-float 1.2s ease-out both}
+@keyframes hv-float{from{transform:translate(-50%,0) scale(.75)}to{transform:translate(-50%,-95%) scale(1.15);opacity:0}}
+.hv-line{display:flex;gap:12px;align-items:center;border-radius:12px;padding:11px 14px;background:#101c33b3;font-size:13px}
+.hv-line b{white-space:nowrap;max-width:36%;overflow:hidden;text-overflow:ellipsis}
+#view-haven .hv-line span{color:#f6deb9}
+.hv-profile{display:flex;align-items:center;gap:12px}
+.hv-portrait{height:62px;width:62px;border-radius:50%;border:2px solid #d7b385;background:radial-gradient(circle,#b2c5e6,#565883);object-fit:cover;object-position:50% 3%;flex:none}
+#view-haven .hv-profile strong{font-size:17px}
+.hv-profile>div{flex:1;min-width:0}
+.hv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,208px),1fr));gap:12px}
+.hv-fields label{display:flex;flex-direction:column;gap:5px;color:var(--hv-mist);font-size:13px}
+#view-haven input,#view-haven select{color-scheme:dark;width:100%;background:#152239}
+#view-haven .hv-suits{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:9px}
+#view-haven .hv-suits button{position:relative;display:flex;flex-direction:column;gap:2px;padding:10px 6px;background:radial-gradient(ellipse at 50% 25%,#45597e,#202f48)}
+#view-haven .hv-suits img{height:135px;width:100%;object-fit:contain;margin-bottom:5px}
+#view-haven .hv-suits button:disabled img{filter:grayscale(1)}
+#view-haven .hv-suits button[aria-pressed=true]{border-color:var(--hv-gold);color:var(--hv-gold)}
+.hv-entry{display:grid;gap:10px;grid-template-columns:91px auto 1fr;align-items:start;border-bottom:1px solid #b2ccee1f;padding:11px 0;font-size:13px}
+.hv-entry:last-child{border-bottom:0}
+.hv-entry time{font-variant-numeric:tabular-nums;color:var(--hv-mist)}
+.hv-entry b{font-size:13px}
+#view-haven .hv-shot{flex-direction:column;align-items:start;text-align:left;gap:7px;padding:9px}
+.hv-journey{position:relative;display:flex;align-items:center;isolation:isolate;min-height:188px;padding:24px;background-size:cover;background-position:center;border-radius:15px;overflow:hidden}
+#view-haven .hv-journey h2{font-size:clamp(23px,3.5cqi,36px);color:#ffe7bd;margin:10px 0}
+.hv-journey img{position:absolute;right:5%;height:165%;width:45%;object-fit:contain;object-position:top;top:7%;z-index:-1;filter:drop-shadow(0 4px 10px #12213460)}
+.hv-timeline{padding:4px 8px;max-height:50vh;overflow:auto;scrollbar-width:thin}
+.hv-timeline div{display:grid;grid-template-columns:58px 1fr;gap:6px;font-size:13px;padding:9px 0 16px 14px;border-left:1px solid #6693a6;position:relative;color:#cdddee}
+.hv-timeline div:before{content:"";position:absolute;top:16px;left:-4px;width:7px;height:7px;background:#f8d5a1;border-radius:50%}
+#view-haven details summary{cursor:pointer;color:#e2c499;font-size:13px}
+#view-haven details .hv-fields{margin:10px 0}
+.hv-calendar{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+#view-haven .hv-tiny{font-size:12px;padding:5px 8px}
+.hv-cta{display:flex;flex-wrap:wrap;gap:7px}
+.hv-cta button{flex:1 1 auto}
+.hv-rule{height:1px;background:#ffffff21}
+#view-haven .hv-book{max-height:53vh;overflow:auto;scrollbar-width:thin}
+@container haven (max-width:890px){
+  #view-haven .hv-tabs .hv-icon{display:none}
+  #view-haven .hv-tabs button{padding:6px 9px}
+}
+@container haven (max-width:825px){
+  .hv-group,.hv-calendar{grid-template-columns:1fr}
+  .hv-aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));align-items:start}
+  #view-haven .hv-tabs button{padding:6px 10px}
+}
+@container haven (max-width:520px){
+  .hv-head>.hv-row>.hv-icon{display:none}
+  #view-haven .hv-head{gap:6px}
+  #view-haven h2{font-size:19px}
+  .hv-box{padding:12px}
+  #view-haven .hv-tabs{flex-wrap:wrap}
+  #view-haven .hv-tabs .hv-icon{display:none}
+  #view-haven .hv-tabs button{padding:5px 9px}
+  .hv-entry{grid-template-columns:88px 1fr;gap:4px}
+  .hv-entry>:last-child{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.hv-pop{animation:none}}
+

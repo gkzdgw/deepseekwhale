@@ -38,7 +38,7 @@ export function advanceWithHourglass(w,days){
   w.bonusDays=(Number(w.bonusDays)||0)+days
   return true
 }
-function localDay(time=Date.now()){
+export function localDay(time=Date.now()){
   const date=new Date(time)
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
 }
@@ -64,8 +64,8 @@ export function migrateDailyRoutine(w,savedAt){
 function moodMealDay(w,day){
   return w.lastHourglassDay===day ? day+'/clock' : day
 }
-function schedule(w) {
-  const day=localDay(),max=energyLimit(w)
+export function schedule(w,day=localDay()) {
+  const max=energyLimit(w)
   const r=w.routine?.day===day?w.routine:{day,energy:max,used:0}
   const energy=Math.min(r.energy,max)
   // In 0.12.8 a spent hourglass saved a full, unused routine without a date marker.
@@ -82,6 +82,32 @@ export function grade(whale) {
   const total=Math.round(foundation*.7+specialty*.15)
   return {total,rank:total>=240?'S':total>=180?'A':total>=100?'B':'C'}
 }
+// Hand-led and automatic lessons spend the same energy and use the same gains.
+export function lessonBlocked(w,item,today) {
+  if(w.diploma || w.stage>=4)return '已毕业'
+  if(today.moodRest)return '心情低落 · 可用沙漏或心情料理'
+  if(today.energy<sessionEnergy(w,item))return '需 '+sessionEnergy(w,item)+' 点体力 · 当前 '+today.energy+' 点'
+  if(item.effects.every(([a])=>a>=3 && talents(w)[a-3]>=100))return '属性已满'
+  return ''
+}
+export function applyLesson(w,item,today){
+  const stats=scores(w),energy=sessionEnergy(w,item)
+  const specialties=talents(w).slice(), report=[]
+  w.learning ||= [...stats]
+  for(const [a,base] of item.effects){
+    const points=learningGain(w,a,base),values=a<3?stats:specialties,index=a<3?a:a-3
+    const before=values[index]
+    values[index]=Math.min(100,rounded(before+points))
+    if(a<3)w.learning[a]=rounded(w.learning[a]+points)
+    report.push(attributes[a]+' +'+rounded(values[index]-before))
+  }
+  w.study=stats;w.talents=specialties
+  const feeling=lessonFeeling(w,item);if(feeling)changeMood(w,feeling)
+  w.lessonReaction={feeling,at:Date.now()}
+  spendStudyAction(w,today,energy)
+  return report
+}
+
 export function mountAcademy(root, getState, save, readSharedChanges, updateStage, controls) {
   const el = id => root.getElementById(id)
   const student = choiceGroup(el('academy-student'), () => {el('academy-feedback').textContent='';render()})
@@ -230,11 +256,7 @@ export function mountAcademy(root, getState, save, readSharedChanges, updateStag
     if(today.closed)return '今日已休息 · 明日 0 点恢复'
     if(item.kind==='gift')return w.lastGiftDay===moodMealDay(w,today.day)?'本轮已吃心情料理':mood(w)>=100?'心情已满':''
     if(item.kind==='energy')return w.lastEnergyFoodDay===today.day?'今天已吃体力料理':today.energy>=today.max?'体力已满':''
-    if(w.diploma)return '已毕业'
-    if(today.moodRest)return '心情低落 · 可用沙漏或心情料理'
-    if(today.energy<sessionEnergy(w,item))return '需 '+sessionEnergy(w,item)+' 点体力 · 当前 '+today.energy+' 点'
-    if(item.effects.every(([a])=>a>=3 && talents(w)[a-3]>=100))return '属性已满'
-    return ''
+    return lessonBlocked(w,item,today)
   }
   function useItem(i,id,map){
     const state=getState(),w=state.whales.find(resident=>resident.id===id)
@@ -261,20 +283,7 @@ export function mountAcademy(root, getState, save, readSharedChanges, updateStag
       w.snacksEaten=(w.snacksEaten||0)+1
       save();return w.name+'吃了'+name+'，'+label+' '+before+' → '+after+'。'
     }
-    const stats=scores(w),energy=sessionEnergy(w,item)
-    const specialties=talents(w).slice(), report=[]
-    w.learning ||= [...stats]
-    for(const [a,base] of item.effects){
-      const points=learningGain(w,a,base),values=a<3?stats:specialties,index=a<3?a:a-3
-      const before=values[index]
-      values[index]=Math.min(100,rounded(before+points))
-      if(a<3)w.learning[a]=rounded(w.learning[a]+points)
-      report.push(attributes[a]+' +'+rounded(values[index]-before))
-    }
-    w.study=stats;w.talents=specialties
-    const feeling=lessonFeeling(w,item);if(feeling)changeMood(w,feeling)
-    w.lessonReaction={feeling,at:Date.now()}
-    spendStudyAction(w,today,energy)
+    const report=applyLesson(w,item,today)
     let change=''
     if(schedule(w).closed){
       change=' 今天的学习已结束，明日 0 点恢复。学习不推进成长日期。'

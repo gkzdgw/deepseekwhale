@@ -1,10 +1,13 @@
 import {artworkUrl} from './artwork.js'
 import {priceText} from './catalog.js'
 import {exportCode,importCode,newArchiveId} from './archive.js'
-import {origin,completeNursery,idleGrowth,waitingForRice,mealProgress} from './idle.js'
+import {origin,mealProgress} from './idle.js'
+import {evolve,adultNames,stageNames} from './care.js'
+import {stateKey,previewKey,normalizeHaven,journal} from './life.js'
+import {mountHaven} from './haven.js'
 import {extraDays} from './drop-home.js'
 import {birthRoute,ensureTrait,routeIndex,routeName,residentPortrait} from './growth-paths.js'
-import {mountAcademy, grade, upgradeEconomy, migrateDailyRoutine, defaultPrices, validPrice} from './academy.js'
+import {mountAcademy, upgradeEconomy, migrateDailyRoutine, defaultPrices, validPrice} from './academy.js'
 import {defaultGestationMinutes,validGestationMinutes} from './gestation.js'
 // Shared by the standalone dashboard and its DSH overview.
 const overviewRoots = new WeakSet()
@@ -114,12 +117,12 @@ function attachWorkspaceMenu(host, button, root, signal, navigation) {
 
 export function mountDashboard(root, {signal, reserve, family = true, navigate, startRoleplay} = {}) {
 
-  var KEY = 'dsh-dim-womb.state.v2'
+  var KEY = stateKey
   var OLD_KEY = 'dsh-dim-womb.state.v1'
   var HOUR = 3600 * 1000
   var MIN = 60 * 1000
 
-  var stageNames = ['小鲸鱼','Q 版小人','少女','少女','成女']
+  
   var minDays = [2,2,3,3]
   var defaultGrowth = [20,40,70,100].map(days => ({days}))
   function validGrowth(rules) {
@@ -135,6 +138,7 @@ export function mountDashboard(root, {signal, reserve, family = true, navigate, 
 
   var DEFAULTS = {
     name: '本地档案',
+    haven: null,
     growth: defaultGrowth, idleMode:true, showPreferences:false, idleSince:0, cycleVersion:0,
     capacity: 200,
     hatchAt: null,
@@ -270,10 +274,15 @@ export function mountDashboard(root, {signal, reserve, family = true, navigate, 
       }
     }
     out.bound = out.bound !== false
+    if(!replacement && !out.haven){
+      try {out.haven=JSON.parse(localStorage.getItem(previewKey))} catch {}
+    }
+    out.haven=normalizeHaven(out.haven,out.whales)
+    if(replacement)out.haven.plan.enabled=false
     return out
   }
 
-  var adultNames = { casual:'日常装', school:'校服', lolita:'洛丽塔', maid:'女仆装', classic:'经典女仆装', flash:'Flash 女仆装' }
+  
   var state = load()
   var savedSnapshot
   var activity = { connected: false, source: 'none', lastAt: 0, requests1h: 0, requests24h: 0, tokens24h: 0, activeMinutesToday: 0 }
@@ -285,7 +294,7 @@ export function mountDashboard(root, {signal, reserve, family = true, navigate, 
   function save() {
     state.seenAt = seenAt
     state.mood = mood
-    try { const snapshot = JSON.stringify(state); localStorage.setItem(KEY, snapshot); savedSnapshot = snapshot } catch (e) { /* 隐私模式 */ }
+    try { const snapshot = JSON.stringify(state); localStorage.setItem(KEY, snapshot); savedSnapshot = snapshot; return true } catch (e) { return false }
   }
 
   function pushEvent(text, tag) {
@@ -637,6 +646,7 @@ export function mountDashboard(root, {signal, reserve, family = true, navigate, 
     $('crave').textContent = String(crave)
 
     academy.render()
+    haven.tick()
     renderEvents()
     renderHatch()
     renderAquarium()
@@ -708,6 +718,7 @@ export function mountDashboard(root, {signal, reserve, family = true, navigate, 
     $('view-scroll').scrollTop = 0
     hideTip()
     layout.dataset.active = view
+    if (view === 'haven') haven.open()
     if (view === 'academy') academy.render()
     if (view === 'prices') academy.fillPrices()
     if (view === 'settings') fillForm()
@@ -1058,6 +1069,7 @@ export function mountDashboard(root, {signal, reserve, family = true, navigate, 
     // Keep graduates available for the lifetime leaderboard; the tank renders at most twelve.
     state.lastPregnancy = state.incubating
     state.incubating = null
+    journal(state.haven,'诞生',whale.name+' 来到了家里。')
     pushEvent('小鲸鱼出生 · ' + whale.name, '诞生')
     save()
   }
@@ -1086,27 +1098,7 @@ export function mountDashboard(root, {signal, reserve, family = true, navigate, 
   }
 
   function updateStage(whale, now, active=false, persistIdle=true) {
-    if(waitingForRice(whale))return ''
-    if(whale.stage===0)completeNursery(whale,now,state.growth[0].days,extraDays(whale))
-    if(idleGrowth(whale,state,now,extraDays(whale)) && persistIdle)save()
-    var event = ''
-    while (whale.stage < 4) {
-      var rule = state.growth[whale.stage]
-      if (now - origin(whale) + extraDays(whale)*DAY_MS < rule.days * 24 * HOUR) break
-      whale.stage++
-      if(whale.stage===3)continue
-      whale.milestones ||= {}
-      whale.milestones[whale.stage]=active ? now : Math.min(now,Math.max(whale.nurseryReadyAt||whale.firstRiceAt||whale.bornAt,origin(whale)+(rule.days-extraDays(whale))*DAY_MS))
-      if (whale.stage === 4) {
-        whale.departedAt=whale.milestones[4]
-        whale.adultRoute=routeIndex(whale)
-        whale.form = pick(Object.keys(adultNames))
-        whale.diploma = grade(whale)
-      }
-      event = whale.name + (whale.form ? '成年了 · ' + routeName(whale) : '进入' + stageNames[whale.stage] + '期')
-      pushEvent(event, '成长')
-    }
-    return event
+    return evolve(whale,state,now,active,text=>{pushEvent(text,'成长');journal(state.haven,'成长',text)},persistIdle?save:null)
   }
 
   function growthLabel(whale, now) {
@@ -1517,6 +1509,7 @@ export function mountDashboard(root, {signal, reserve, family = true, navigate, 
       updateStage(resident,Date.now());save();render();return true
     }
   })
+  const haven=mountHaven($('view-haven'),{get:()=>state,sync:readSharedChanges,save,signal,rice:availableRice,openView})
   $('tank-prev').onclick=()=>{tankPage--;renderAquarium()}
   $('tank-next').onclick=()=>{tankPage++;renderAquarium()}
   for(const button of root.querySelectorAll('[data-travel]'))button.onclick=()=>{
@@ -1530,6 +1523,7 @@ export function mountDashboard(root, {signal, reserve, family = true, navigate, 
   if (state.incubating && Date.now() >= state.incubating.startedAt + state.incubating.durationMs) finishHatch()
   lastTick = Date.now()
   save()
+  try {if(savedSnapshot)localStorage.removeItem(previewKey)} catch {}
   wireTips()
   render()
   poll()
