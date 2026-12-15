@@ -1,10 +1,12 @@
 import {routeIndex,routeName,ensureTrait} from './growth-paths.js'
 import {talents} from './talents.js'
 import {validPrice} from './academy.js'
+import {destinations} from './destinations.js'
 
 export const defaultReplay=1000000
 export const facets=['匠心','牵挂','远行','自在']
-export const worlds=[
+// Saved runs store a numeric world index. Keep the original six in place.
+const originalWorlds=[
   ['鲸落群岛','海上邮局','一封寄给七十年后的信','潮水每年会把一座小岛送去新的地方。','在最后一座移动的小岛上，她收到了年轻时寄给自己的信。','map-lagoon.jpg'],
   ['云梯港','浮空码头','一张只有半截的云梯图','这里的船没有锚，靠人们对家的记忆停泊。','那架断在半空的云梯，终于通到了她小时候的窗口。','map-city.jpg'],
   ['深蓝回廊','珊瑚剧场','一枚能收藏歌声的贝壳','海底的剧场里，每个人都能听见珊瑚的梦。','贝壳在耳边响起来，年轻的她唱错了最后一个音。','map-coral.jpg'],
@@ -12,12 +14,21 @@ export const worlds=[
   ['逆流车站','环海列车','一张没有终点的车票','黄昏的列车能开回昨日，但只能停留一首歌的时间。','检票员第一次在车票上写下终点，那是她家的门牌号。','map-city.jpg'],
   ['星砂浅湾','灯塔工坊','一小瓶会发光的沙','灯塔熄灭时，海面便会浮现另一片星空。','她打开瓶塞，细沙飞回夜空，拼成了一只小鲸鱼。','map-lagoon.jpg']
 ]
+export const worlds=originalWorlds.concat(destinations.map(d=>[d.name,d.place,d.token,d.rule,d.finale,'voyage-worlds.webp']))
+export const setting=id=>destinations[id-originalWorlds.length]
+export const genre=id=>setting(id)?.genre||['海洋奇幻','天空幻想','深海奇幻','治愈童话','时间穿越','星空幻想'][id]
+export const worldLabel=id=>genre(id)+' · '+worlds[id][0]
 // A career-specific project for every adult route, indexed like growth-paths.
 const projects=['整理失散的航海档案','给老街设计一套新路牌','排演一场潮水退去才开幕的戏','画一本会随季节变色的书',
   '为鲸群谱写一段返航曲','用旧船帆做一场时装展','开间只接待独行旅人的茶室','带领队伍走完环海步道',
   '为赶不上末班车的人留一桌晚饭','主持群岛的第一场花节','修复传说中的夜色城堡','为两座岛争取到一条夜航线',
   '测绘从未有人记录的洋流','开一档失眠时能听的深夜广播','培育能在海水里开花的蔷薇','让全城的钟为庆典同时响起',
   '调制一杯让人想起故乡的咖啡','组建一支跨岛接力队','写完一本没有反派的冒险小说']
+// The same nineteen graduates take their existing skills into the new worlds.
+const crafts=['梳理旧档案','为陌生街巷画路标','把难懂的事排成戏','用绘本讲故事','把心事谱成曲子',
+  '让旧衣服重新发光','听人说完心事','把陌生人组织起来','让远客有家的感觉','筹办庆典','修复荒废的城堡',
+  '让意见不合的人坐到一起','从记录中发现规律','把远方的声音带到身边','培育稀有的种子','让每个人都有开口的机会',
+  '从一杯咖啡里认出老朋友','带着伙伴突破极限','为小人物写传记']
 const inclinations={安静:0,好奇:2,黏人:1,贪吃:3,爱睡:3,爱闹:2,怕生:0,慢热:1,爱干净:0}
 const friends=['修钟的秋禾','守灯人小澄','风筝师阿羽','面包店的星野','爱唱歌的拾贝人','画地图的白露']
 const seasons=['落雪的早晨','涨潮的午后','大雾散去的黄昏','夏季的第一个清晨','有流星的晚上','灯会结束后的夜里']
@@ -95,37 +106,49 @@ export function startVoyage(s,id,world,agreed,prior,seed=crypto.getRandomValues(
 // chapter, exporting a save or inspecting a favourite never rolls new events.
 export function storyOf(w,run){
   const resident={...w},rngNext=rng(run.seed)
-  const [world,place,token,rule,finale]=worlds[run.world],friend=pick(friends,rngNext())
+  const target=setting(run.world)
+  const [world,place,token,rule,finale]=worlds[run.world],friend=pick(target?.friends||friends,rngNext())
   const [mind,art,body]=w.study||[0,0,0],strengths=talents(w)
   const base=[mind+art,2*strengths[5]+strengths[2],body+strengths[4],art+strengths[0]]
   const scores=base.map(x=>1+Math.min(5,Math.floor((Number(x)||0)/36)))
   const favorite=inclinations[ensureTrait(resident)]
   scores[favorite]+=3
-  const choices=run.choices,project=projects[routeIndex(resident)]
-  const events=[],remaining=surprises.slice()
+  const choices=run.choices,career=routeIndex(resident),project=projects[career]
+  const chapters=target?.chapters||questions
+  const option=(step,k)=>target?chapters[step][1][k][0]:chapters[step][1][k]
+  const events=[],remaining=(target?.chance||surprises).slice()
   function happen(age,text){events.push({age,text})}
   function surprise(age){
     const [text,k]=remaining.splice(rngNext()%remaining.length,1)[0]
     scores[k]+=2;happen(age,text)
   }
-  happen(18,'在'+pick(seasons,rngNext())+'，'+w.name+' 抵达'+world+'。'+rule)
+  const arrival=target?target.arrival:'在'+pick(seasons,rngNext())
+  happen(18,arrival+'，'+w.name+' 抵达'+world+'。'+rule)
   happen(20,'以「'+routeName(resident)+'」的身份在'+place+'落脚，认识了'+friend+'，收到'+token+'。')
   const ages=[22,35,57]
   for(let i=0;i<choices.length;i++){
     const c=choices[i]
     scores[c]+=6
-    happen(ages[i],questions[i][1][c]+'。'+echoes[i][c])
+    const echo=target?chapters[i][1][c][1]:echoes[i][c]
+    happen(ages[i],option(i,c)+'。'+echo)
     surprise([26,43,64][i])
+    if(target){
+      if(i===0)happen(31,'她擅长'+crafts[career]+'。'+target.project+friend+'成了她的第一个帮手。')
+      // How she investigated at 35 determines how she finds what she chose at 22.
+      if(i===1)happen(51,target.turning[c]+chapters[0][1][choices[0]][2]+target.payoff)
+      if(i===2)happen(76,finale)
+      continue
+    }
     if(i===0)happen(31,'她想'+project+'。'+(c===0?'推开工作间的门，第一张计划图已经铺好。':friend+'答应帮忙。'))
     if(i===1)happen(51,'当年那个愿望终于有了回音。'+(scores[0]>=10?'她独立完成了这件事。':scores[1]>=10?'大半个镇子都来帮忙。':'她把一路的见闻也写进了这份作品。'))
     if(i===2)happen(76,finale)
   }
   const winner=Math.max(...scores)-Math.min(...scores)<=6?4:scores.indexOf(Math.max(...scores))
-  const ending=choices.length===3?endings[winner]:null
+  const ending=choices.length===3?(target?.endings||endings)[winner]:null
   if(ending)happen(80,'她将这段人生写成一封信，寄回了海港阁楼。'+ending[1])
   const step=choices.length
-  const options=step===3?[]:[0,1,2,3].map(k=>({k,label:questions[step][1][k],weight:scores[k]+rngNext()%12}))
-  return {world,events,scores,age:ages[step],ask:questions[step]?.[0],options,ending}
+  const options=step===3?[]:[0,1,2,3].map(k=>({k,label:option(step,k),weight:scores[k]+rngNext()%12}))
+  return {world,events,scores,age:ages[step],ask:chapters[step]?.[0],options,ending}
 }
 export function travel(s,id,option,expected){
   const w=s.whales.find(w=>w.id===id && w.stage===4),v=book(s.haven,id)

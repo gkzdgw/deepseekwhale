@@ -68,6 +68,26 @@
 .hv-entry time{font-variant-numeric:tabular-nums;color:var(--hv-mist)}
 .hv-entry b{font-size:13px}
 #view-haven .hv-shot{flex-direction:column;align-items:start;text-align:left;gap:7px;padding:9px}
+.hv-land{display:block;position:absolute;inset:0;width:100%;height:100%;background:center/cover no-repeat;z-index:-3;pointer-events:none}
+.hv-journey:before,.hv-postcard:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#0a1834f5,#132a4c80 44%,#132a4c0a 83%);pointer-events:none}
+.hv-journey>div{max-width:68%;text-shadow:0 2px 5px #10172e}
+.hv-postcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#view-haven button.hv-postcard{position:relative;isolation:isolate;overflow:hidden;justify-content:flex-start;align-items:flex-end;text-align:left;padding:9px 11px;aspect-ratio:1.38;width:100%;min-height:91px;box-shadow:0 4px 14px #0a132925}
+#view-haven button.hv-postcard[aria-pressed=true]{border-color:#ffe6a3;box-shadow:0 0 0 1px #ffe6a3}
+#view-haven .hv-postcard:before{background:linear-gradient(0deg,#091831fb,#0a1a3b99 42%,transparent 81%)}
+#view-haven .hv-postcard b,#view-haven .hv-postcard small{display:block;color:#f7f8ff;line-height:1.5}
+#view-haven .hv-postcard small{font-size:11px;color:#ffe4af}
+#view-haven .hv-postcard b{font-size:14px;letter-spacing:.06em}
+#view-haven .hv-premise{background:#17243c;padding:10px 13px;border-left:2px solid var(--hv-gold);border-radius:0 8px 8px 0}
+.hv-atlas{display:grid;grid-template-columns:repeat(auto-fit,minmax(93px,1fr));gap:7px}
+.hv-atlas span{font-size:12px;color:#bbcae1;white-space:nowrap;border-radius:7px;background:#16243a;padding:5px 7px}
+.hv-atlas span.charted{color:#a5ece2;background:#244856}
+#view-haven .hv-decisions{grid-template-columns:repeat(2,minmax(0,1fr))}
+@container haven (max-width:540px){
+  .hv-postcards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-haven .hv-decisions{grid-template-columns:1fr}
+  #view-haven button.hv-postcard{aspect-ratio:1.7}
+}
 .hv-journey{position:relative;display:flex;align-items:center;isolation:isolate;min-height:188px;padding:24px;background-size:cover;background-position:center;border-radius:15px;overflow:hidden}
 #view-haven .hv-journey h2{font-size:clamp(23px,3.5cqi,36px);color:#ffe7bd;margin:10px 0}
 .hv-journey img{position:absolute;right:5%;height:165%;width:45%;object-fit:contain;object-position:top;top:7%;z-index:-1;filter:drop-shadow(0 4px 10px #12213460)}

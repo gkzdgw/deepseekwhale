@@ -2,7 +2,7 @@ import {artworkUrl} from './artwork.js'
 import {localDay,validPrice} from './academy.js'
 import {attributes,priceText} from './catalog.js'
 
-import {worlds,facets,quote,book,startVoyage,travel,storyOf} from './voyage.js'
+import {worlds,setting,worldLabel,genre,facets,quote,book,startVoyage,travel,storyOf} from './voyage.js'
 import {furniture,themes,clothes,tasks,habits,person,companions,residents,guest,choosePartner,invite,
   pat,bond,recall,liveDay,interact,finishStory,outfits,journal,calendar,validDate,memories,photograph} from './life.js'
 import {layers,paint,animateAt,downloadPhoto} from './scene.js'
@@ -41,31 +41,50 @@ const names=(s,ids)=>ids.map(id=>{const p=person(s,id);return [id,p.name+' · '+
 const title=(i,label=tabs[i])=>icon(i===8 && label!=='拍照'?10:i)+label
 const profile=p=>'<div class="hv-profile"><img class="hv-portrait" alt="" src="'+p.src+'"><div><strong>'+esc(p.name)+'</strong><br><small>'+esc(p.role)+' · '+p.trait+'</small></div></div>'
 
+// One illustration sheet shared by all preview cards and chapter headers.
+// A small inset keeps adjacent paintings out of the frame at any aspect ratio.
+const newWorlds=worlds.map((_,i)=>i).filter(i=>setting(i))
+function scenery(id){
+  const index=newWorlds.indexOf(id)
+  if(index<0)return '<span aria-hidden="true" class="hv-land" style="background-image:url('+artworkUrl(worlds[id]?.[5]||'map-city.jpg')+')"></span>'
+  const x=index%2?840:4,y=index>1?474:4
+  return '<svg aria-hidden="true" class="hv-land" viewBox="'+x+' '+y+' 828 462" preserveAspectRatio="xMidYMid slice"><image href="'+artworkUrl(worlds[id][5])+'" width="1672" height="941"></image></svg>'
+}
+function itinerary(id){
+  return worlds[id]?'<p class="hv-premise"><b>'+esc(worlds[id][1])+'</b>　'+esc(worlds[id][3])+'</p>':''
+}
+function postcards(selected){
+  return '<div class="hv-postcards">'+newWorlds.map(i=>button('world-'+i,scenery(i)+
+    '<span><small>'+genre(i)+'</small><b>'+worlds[i][0]+'</b></span>',i===selected,'hv-postcard')).join('')+'</div>'
+}
 function simulator(s,ui){
   const h=s.haven,adults=s.whales.filter(w=>w.stage===4)
   const w=adults.find(w=>w.id===ui.id)||adults[0]
   if(!w)return box(title(8,'人生模拟'),'<p>等第一位鲸鱼娘成年，就可以带着她的性格、职业与学堂成绩开启另一段人生。每人第一次免费。</p>'+
-    row(worlds.map(([world])=>pill(world)).join(''))+button('school','去成长学堂'))
+    postcards(ui.world)+itinerary(ui.world)+row(worlds.map(([world])=>pill(world)).join(''))+button('school','去成长学堂'))
   ui.id=w.id
   const v=book(h,w.id),run=ui.pin?v?.pin:v?.run
   const data=run?storyOf(w,run):null,price=quote(h,w.id)
   ui.stage=run?.choices.length
   ui.seed=run?.seed
   ui.prior=v?.total||0
-  const cover=data?worlds[run.world][5]:'map-city.jpg'
-  const hero='<div class="hv-journey" style="background-image:linear-gradient(90deg,#0d203bf2,#18304d78,transparent),url('+artworkUrl(cover)+')"><div>'+
-    '<small>'+(run?(ui.pin?'珍藏人生':'第 '+v.total+' 次人生'):'成年篇 · 人生模拟')+'</small><h2>'+esc(data?.ending?.[0]||data?.world||'寄往未来的信')+
-    '</h2><p>'+esc(w.name)+' · '+esc(data?.world||'六个世界，三次选择')+'</p></div><img alt="" src="'+person(s,w.id).src+'"></div>'
+  const cover=run?.world??ui.world
+  const subject=worlds[cover]
+  const hero='<div class="hv-journey">'+scenery(cover)+'<div>'+
+    '<small>'+(run?(ui.pin?'珍藏人生':'第 '+v.total+' 次人生'):'成年篇 · 人生模拟')+(subject?'　/　'+genre(cover):'')+'</small>'+
+    '<h2>'+esc(data?.ending?.[0]||subject?.[0]||'寄往未来的信')+'</h2><p>'+esc(w.name)+' · '+
+    esc(subject?(data?.ending?subject[0]:subject[1]):worlds.length+' 个世界，三次选择')+'</p></div><img alt="" src="'+person(s,w.id).src+'"></div>'
   const setup=(!run || data?.ending) && !ui.pin
-  const pickWorld=select('world','选择世界',[[-1,'随机 · 优先未探索'],...choices(worlds.map(([name])=>name))],ui.world)
-  const controls=setup?box(v?'再走一次':'从 18 岁启程','<div class="hv-fields">'+pickWorld+'</div>'+
+  const pickWorld=select('world','选择世界',[[-1,'随机 · 优先未探索'],...worlds.map((_,i)=>[i,worldLabel(i)])],ui.world)
+  const controls=setup?box(v?'再走一次':'从 18 岁启程',
+    (ui.agree?'':postcards(ui.world))+'<div class="hv-fields">'+pickWorld+'</div>'+itinerary(ui.world)+
     (ui.agree?note('将扣 '+priceText(ui.agree.cost)+' 游戏 Token，替换当前人生。珍藏的结局不受影响。')+
       row(button('sim-go','确认重开',null,'hv-primary')+button('sim-cancel','取消')):
       row(button('sim-start',v?'重新模拟 · '+priceText(price)+' Token':'开始人生 · 免费',null,'hv-primary')+
         (!v?button('sim-fast','一键走完 · 免费'):'')+(v?button('sim-fast','一键重开 · '+priceText(price)+' Token'):'')))+
     '<small>每位成年鲸鱼娘第一次免费。模拟只消耗游戏 Token，不会改动毕业成绩或家庭时间。</small>'):''
   const decision=data && !data.ending?box(data.age+' 岁 · '+data.ask,
-    '<div class="hv-grid">'+data.options.map(o=>button('sim-'+o.k,esc(o.label)+' · '+facets[o.k])).join('')+'</div>'+
+    '<div class="hv-grid hv-decisions">'+data.options.map(o=>button('sim-'+o.k,esc(o.label)+' · '+facets[o.k])).join('')+'</div>'+
     button('sim-auto','让她自己决定，走完余生',null,'hv-primary')):''
   const story=data?box(data.ending?'一生回望':'走过的路',
     row(data.scores.map((n,k)=>pill(facets[k]+' '+n)).join(''))+
@@ -77,7 +96,7 @@ function simulator(s,ui){
     (v?.pin?button('sim-view',ui.pin?'返回当前人生':'重温珍藏结局'):'')+
     '<small>成绩和性格影响初始倾向与自主选择。每人可保留当前人生和一段珍藏。</small>')
   const atlas=box('探索图鉴　'+(v?.visited.filter(Boolean).length||0)+' / '+worlds.length,
-    row(worlds.map(([name],i)=>pill((v?.visited[i]?'✓ ':'◇ ')+name)).join(''))+
+    '<div class="hv-atlas">'+worlds.map(([name],i)=>'<span title="'+esc(worldLabel(i))+'" class="'+(v?.visited[i]?'charted':'')+'">'+(v?.visited[i]?'✓ ':'◇ ')+esc(name)+'</span>').join('')+'</div>'+
     '<p>游戏余额　'+priceText(s.tokenPool)+' Token</p>'+
     '<details><summary>重开价格 · '+priceText(h.replayPrice)+' Token</summary><div class="hv-fields"><label>游戏 Token<input type="number" id="hv-price" min="1" max="10000000000000" value="'+h.replayPrice+'"></label></div>'+button('sim-price','保存重开价格')+'</details>')
   return groups(stack(hero+decision+controls+story)+aside(casting+atlas))
@@ -352,6 +371,11 @@ export function mountHaven(view,{get,sync,save,signal,rice,openView}){
     if(op==='tab'){
       if(i===8 && current===0 && companions(s).slice(1).includes(h.partner))resetSim(h.partner)
       current=i;line='';ui.agree=null;ui.replace=false;draw();return
+    }
+    if(op==='world'){
+      ui.world=ui.world===i?-1:i;ui.agree=null;draw()
+      body.querySelector('[data-do="world-'+i+'"]')?.focus({preventScroll:true})
+      return
     }
     if(op==='sim'){simulation(what);return}
     if(op==='school'){openView('academy');return}
